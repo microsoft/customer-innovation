@@ -1,0 +1,26 @@
+# Customer Innovation Team
+
+> Humans and agents, riding tandem. Working prototypes we build together with customers. Customers shape each prototype by trying it and telling us what to change, and they can come back as it evolves. Teams with similar needs can find the same prototype here, try it on their own, and contribute to what comes next.
+
+- Gallery: https://microsoft.github.io/customer-innovation/
+- Repository: https://github.com/microsoft/customer-innovation
+
+## Prototypes
+
+- [Work IQ + Shared-Memory MCP showcase](https://customer-innovation.github.io/workiq-agent-poc/): Two-way reference implementation connecting shared-memory MCP backends and M365 Copilot, with live Entra Agent User proofs, 2 narrated live demos, an interactive architecture simulator, a cost model, and an adoption guide.
+- [workiq-agent-poc repository](https://github.com/customer-innovation/workiq-agent-poc): Runnable TypeScript source, verification suite, and reproducible tenant bootstrap scripts (MIT).
+- [workiq-agent-poc AGENTS.md](https://github.com/customer-innovation/workiq-agent-poc/blob/main/AGENTS.md): Playbook for coding agents mapping Work IQ and Custom Federated Copilot Connectors into a codebase.
+- [Agent-Driven Test-Tenant Automation](https://github.com/customer-innovation/workiq-agent-poc/blob/main/docs/agent-admin-automation.md): How coding agents automate M365 and Entra test-tenant setup using software TOTP, Azure Key Vault, least-privilege Provisioner apps, and synthetic ACL canaries without weakening MFA.
+- [Test-tenant automation scripts](https://github.com/customer-innovation/workiq-agent-poc/tree/main/scripts): Bootstrap, seeding, demo, and identity verification scripts.
+
+## Give feedback
+
+- [workiq-agent-poc issues](https://github.com/customer-innovation/workiq-agent-poc/issues): Tell us what worked, what got in your way, and what you need next for the Work IQ prototype and its test-tenant playbook. Search existing issues first.
+- [Gallery issues](https://github.com/microsoft/customer-innovation/issues): Feedback on this gallery itself.
+
+## Add to this gallery
+
+- Small prototypes live in their own folder under `prototypes/` in this repository; see [prototypes/README.md](https://github.com/microsoft/customer-innovation/blob/main/prototypes/README.md).
+- Larger projects keep their own repository, code, and releases; the gallery links to them. See [README.md](https://github.com/microsoft/customer-innovation/blob/main/README.md#add-to-the-gallery).
+
+> Note: Prototypes use publicly documented APIs and synthetic data and are shared as-is under the MIT License.
