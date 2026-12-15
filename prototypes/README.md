@@ -22,7 +22,7 @@ prototypes/
 ## Add one
 
 1. Create `prototypes/<short-name>/` with at least `README.md` and `AGENTS.md`.
-2. Add a door for it in the gallery and a line in `llms.txt`, as [the main README](../README.md#link-a-standalone-project) describes. Point its "try it" link at `prototypes/<short-name>/`, its code link at the folder on GitHub, and its feedback link at this repository's issues.
+2. Add a door for it in the gallery and a line in `llms.txt`, as [the main README](../README.md#link-a-standalone-project) describes. GitHub Pages has no folder listings, so point the door's "try it" link at `prototypes/<short-name>/` only when the folder has an `index.html`. Otherwise point it at the folder on GitHub, `https://github.com/microsoft/customer-innovation/tree/main/prototypes/<short-name>`, which shows its README. Point its code link at that folder on GitHub and its feedback link at this repository's issues.
 3. Run `node scripts/check-site.mjs` from the repository root.
 
 There are no small prototypes yet; the first one sets the example.

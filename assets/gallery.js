@@ -58,16 +58,21 @@ if (menu && menuButton && typeof menu.showModal === 'function') {
     closing = true;
     animated.forEach((part) => part.setAttribute('data-ending-style', ''));
     let finished = false;
+    // Links inside the panel run their own transitions, and those events bubble; only the panel's own slide counts.
+    const onEnd = (event) => {
+      if (event.target === panel) finish();
+    };
     const finish = () => {
       if (finished) return;
       finished = true;
+      panel.removeEventListener('transitionend', onEnd);
       menu.close();
       animated.forEach((part) => part.removeAttribute('data-ending-style'));
       menuButton.setAttribute('aria-expanded', 'false');
       closing = false;
       then?.();
     };
-    panel.addEventListener('transitionend', finish, { once: true });
+    panel.addEventListener('transitionend', onEnd);
     setTimeout(finish, 700);
   };
 
