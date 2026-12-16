@@ -11,6 +11,8 @@ export const site = 'https://microsoft.github.io/customer-innovation/';
 export const coverNames = ['cover.webp', 'cover.png', 'cover.jpg'];
 export const start = '<!-- prototypes:start (written by scripts/gallery.mjs from prototypes/*/prototype.json; do not edit by hand) -->';
 export const end = '<!-- prototypes:end -->';
+// Folders that package managers and tools create inside a prototype; Git ignores them and no check reads them.
+export const ignoredFolders = new Set(['node_modules', '.venv', '__pycache__']);
 
 // Classes copied from the hand-written doors in index.html, so a generated door looks like the others.
 const css = {
@@ -41,24 +43,53 @@ const escape = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '
 // Keep the last two words together, as the rest of the page does.
 const keepLastWords = (text) => escape(text).replace(/ (\S+)$/, '&nbsp;$1');
 
+// The fields prototype.json may have, and whether each is required. Every value is one line of text.
+export const fields = { title: true, summary: true, imageAlt: true, badge: false };
+
+// The problems with one prototype.json, as messages naming the file; none means the gallery can show it.
+export function validateManifest(manifest, file) {
+  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return [`${file} should be a JSON object with "title", "summary", "imageAlt", and optionally "badge"`];
+  }
+  const problems = [];
+  for (const [key, required] of Object.entries(fields)) {
+    const value = manifest[key];
+    if (value === undefined) {
+      if (required) problems.push(`${file} needs a "${key}"`);
+    } else if (typeof value !== 'string') {
+      problems.push(`${file} "${key}" should be text`);
+    } else if (!value.trim()) {
+      problems.push(required ? `${file} needs a "${key}"; it is blank` : `${file} "${key}" is blank; give it text or leave it out`);
+    } else if (/[\u0000-\u001f\u007f]/.test(value)) {
+      problems.push(`${file} "${key}" should be one line of plain text, without line breaks or tabs`);
+    }
+  }
+  for (const key of Object.keys(manifest)) {
+    if (!(key in fields)) problems.push(`${file} has "${key}", which the gallery doesn't use; the fields are ${Object.keys(fields).join(', ')}`);
+  }
+  return problems;
+}
+
 export function readPrototypes(root) {
   const dir = path.join(root, 'prototypes');
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && !ignoredFolders.has(entry.name))
     .map((entry) => entry.name)
     .sort()
     .map((slug) => {
       const folder = path.join(dir, slug);
+      const file = `prototypes/${slug}/prototype.json`;
       let manifest = null;
-      let error = null;
+      let problems;
       try {
         manifest = JSON.parse(fs.readFileSync(path.join(folder, 'prototype.json'), 'utf8'));
-      } catch (problem) {
-        error = problem.code === 'ENOENT' ? 'has no prototype.json' : `has a prototype.json that is not valid JSON: ${problem.message}`;
+        problems = validateManifest(manifest, file);
+      } catch (error) {
+        problems = [error.code === 'ENOENT' ? `prototypes/${slug} has no prototype.json` : `${file} is not valid JSON: ${error.message}`];
       }
-      return { slug, manifest, error, hasPage: fs.existsSync(path.join(folder, 'index.html')), cover: coverNames.find((name) => fs.existsSync(path.join(folder, name))) ?? null };
+      return { slug, manifest: problems.length ? null : manifest, problems, hasPage: fs.existsSync(path.join(folder, 'index.html')), cover: coverNames.find((name) => fs.existsSync(path.join(folder, name))) ?? null };
     });
 }
 
@@ -106,12 +137,15 @@ function door(prototype, indent) {
   return lines.map((line) => indent + line).join('\n');
 }
 
+// Backslashes and square brackets would end or break a Markdown link label, so they are escaped there.
+export const markdownLabel = (text) => text.replace(/[\\[\]]/g, '\\$&');
+
 function agentLine(prototype) {
   const { title, summary } = prototype.manifest;
   const links = linksFor(prototype);
   const open = prototype.hasPage ? site + links.try : links.try;
   const extra = prototype.hasPage ? `[code](${links.code}), [AGENTS.md](${links.agents})` : `[AGENTS.md](${links.agents})`;
-  return `- [${title}](${open}): ${summary} (${extra})`;
+  return `- [${markdownLabel(title)}](${open}): ${summary} (${extra})`;
 }
 
 function replaceBlock(text, file, body) {
@@ -122,9 +156,12 @@ function replaceBlock(text, file, body) {
   return text.slice(0, at) + start + (body ? `\n${body}` : '') + `\n${indent}` + text.slice(stop);
 }
 
-// Returns the current and the generated text of each file the gallery writes.
+// Returns the current and the generated text of each file the gallery writes. Any invalid prototype.json stops the
+// build, so a mistake can never drop a door or write a half-filled one.
 export function build(root) {
-  const prototypes = readPrototypes(root).filter((prototype) => prototype.manifest && !prototype.error);
+  const prototypes = readPrototypes(root);
+  const invalid = prototypes.flatMap((prototype) => prototype.problems);
+  if (invalid.length) throw Object.assign(new Error(invalid.join('\n')), { problems: invalid });
   const files = {};
   for (const [file, render] of [
     ['index.html', (indent) => prototypes.map((prototype) => door(prototype, indent)).join('\n')],
@@ -140,7 +177,14 @@ export function build(root) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const files = build(root);
+  let files;
+  try {
+    files = build(root);
+  } catch (error) {
+    for (const problem of error.problems ?? [error.message]) console.error(`problem: ${problem}`);
+    console.error('\nNothing was written. Fix the problems above, then run node scripts/gallery.mjs again.');
+    process.exit(1);
+  }
   const stale = Object.keys(files).filter((file) => files[file].current !== files[file].generated);
   if (process.argv.includes('--check')) {
     if (stale.length) {

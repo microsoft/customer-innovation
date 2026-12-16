@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, readPrototypes, repo, site } from './gallery.mjs';
+import { build, ignoredFolders, readPrototypes, repo, site } from './gallery.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const online = process.argv.includes('--online');
@@ -15,13 +15,19 @@ const notes = [];
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const exists = (file) => fs.existsSync(file);
 const isDir = (file) => exists(file) && fs.statSync(file).isDirectory();
-const decode = (value) => value.replaceAll('&amp;', '&');
+// Undo the page's HTML escaping exactly once, so "&amp;lt;" reads back as "&lt;" and never as "<".
+const entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+const decode = (value) => value.replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => entities[entity]);
 const rel = (file) => path.relative(root, file).split(path.sep).join('/');
 
 const html = read('index.html');
 const llms = read('llms.txt');
+// Install and cache folders, such as node_modules, are never part of a prototype's source, so they are skipped.
 function walk(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isDirectory()) return [path.join(dir, entry.name)];
+    return ignoredFolders.has(entry.name) ? [] : walk(path.join(dir, entry.name));
+  });
 }
 const prototypesDir = path.join(root, 'prototypes');
 const prototypeFiles = exists(prototypesDir) ? walk(prototypesDir).map(rel) : [];
@@ -108,13 +114,14 @@ for (const file of docs.filter((doc) => doc.endsWith('.md'))) {
 
 // Every door has a picture with alt text, a title, and a feedback page, and llms.txt lists each of its links exactly.
 const llmsUrls = new Set(urlsIn(llms));
+const llmsLabels = [...llms.matchAll(/\[((?:\\.|[^\]\\\n])*)\]\(/g)].map(([, label]) => label.replace(/\\(.)/g, '$1'));
 const doors = [...html.matchAll(/<article data-slot="card"[\s\S]*?<\/article>/g)].map(([door]) => door);
 const doorLinks = new Set();
 if (doors.length === 0) problems.push('index.html has no doors (<article data-slot="card">)');
 for (const door of doors) {
-  const title = /data-slot="card-title"[^>]*>(?:<a [^>]*>)?([^<]+)/.exec(door)?.[1]?.trim() ?? '(no title)';
+  const title = decode(/data-slot="card-title"[^>]*>(?:<a [^>]*>)?([^<]+)/.exec(door)?.[1]?.trim() ?? '(no title)');
   if (!/<img [^>]*alt="[^"]+"/.test(door)) problems.push(`door "${title}" has a picture without alt text`);
-  if (!llms.includes(title)) problems.push(`door "${title}" is not named in llms.txt`);
+  if (!llmsLabels.some((label) => label.includes(title))) problems.push(`door "${title}" is not named in llms.txt`);
   const links = [...door.matchAll(/href="([^"#][^"]*)"/g)].map(([, href]) => decode(href));
   if (!links.some((href) => /\/issues\/?$/.test(href))) problems.push(`door "${title}" has no feedback link (a GitHub issues page)`);
   for (const href of links) {
@@ -133,7 +140,6 @@ for (const url of llmsUrls) {
 // Each prototype has its own folder with a README.md, an AGENTS.md, a prototype.json the gallery reads, and a cover
 // picture, and a door that opens it: its page when it has an index.html, or its folder on GitHub, which shows its
 // README, when it doesn't.
-const fields = { title: true, summary: true, imageAlt: true, badge: false };
 const prototypes = readPrototypes(root);
 for (const prototype of prototypes) {
   const { slug, manifest } = prototype;
@@ -142,13 +148,8 @@ for (const prototype of prototypes) {
     if (!exists(path.join(root, folder, file))) problems.push(`${folder} has no ${file}`);
   }
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) problems.push(`${folder} should be lowercase words joined by hyphens`);
-  if (prototype.error) problems.push(`${folder} ${prototype.error}`);
+  problems.push(...prototype.problems);
   if (manifest) {
-    for (const [key, required] of Object.entries(fields)) {
-      if (required && (typeof manifest[key] !== 'string' || !manifest[key].trim())) problems.push(`${folder}/prototype.json needs a "${key}"`);
-      if (!required && key in manifest && typeof manifest[key] !== 'string') problems.push(`${folder}/prototype.json "${key}" should be text`);
-    }
-    for (const key of Object.keys(manifest)) if (!(key in fields)) problems.push(`${folder}/prototype.json has "${key}", which the gallery doesn't use; the fields are ${Object.keys(fields).join(', ')}`);
     const heading = exists(path.join(root, folder, 'README.md')) ? /^# (.+)$/m.exec(read(`${folder}/README.md`))?.[1]?.trim() : null;
     if (heading && typeof manifest.title === 'string' && heading !== manifest.title.trim()) problems.push(`${folder}/README.md is titled "${heading}" but prototype.json says "${manifest.title}"; use the same title`);
   }
@@ -171,7 +172,8 @@ try {
     if (current !== generated) problems.push(`${file} is out of date with prototypes/; run node scripts/gallery.mjs`);
   }
 } catch (error) {
-  problems.push(error.message);
+  // Invalid prototype.json files are already reported above, from the same validation the gallery uses.
+  if (!error.problems) problems.push(error.message);
 }
 
 // Common privacy mistakes in prototypes and their starter files. Passing this is not proof that a change is safe to

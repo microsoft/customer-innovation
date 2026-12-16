@@ -20,10 +20,10 @@ Never add:
 ## Add a prototype
 
 1. Choose a folder name: lowercase words joined by hyphens, named for what the prototype does, such as `meeting-notes-digest`.
-2. Copy the starter files:
+2. Copy the starter files, using your folder name in place of `meeting-notes-digest`:
 
     ```sh
-    cp -R templates/prototype prototypes/<folder-name>
+    cp -R templates/prototype prototypes/meeting-notes-digest
     ```
 
 3. Fill in `README.md`, `AGENTS.md`, and `prototype.json`, and replace every `TODO`. The gallery takes the title, one-sentence summary, badge, and picture description from `prototype.json`.

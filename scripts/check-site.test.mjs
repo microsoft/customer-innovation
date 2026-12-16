@@ -138,3 +138,87 @@ for (const [name, breakIt, expected] of broken) {
     assert.match(check.out, expected);
   });
 }
+
+test('titles with &, quotes, and brackets reach the page and the agent guide intact', () => {
+  const dir = copyRepo('escaping');
+  addPrototype(dir, 'fixture-mail', { title: 'Mail & Calendar' });
+  addPrototype(dir, 'fixture-notes', { title: 'Notes [beta] "draft"', page: true });
+  assert.equal(run(dir, 'gallery.mjs').code, 0);
+  const check = run(dir, 'check-site.mjs');
+  assert.equal(check.code, 0, check.out);
+  const html = read(dir, 'index.html');
+  const llms = read(dir, 'llms.txt');
+  assert.match(html, />Mail &amp; Calendar<span data-slot="card-link-note"/);
+  assert.match(html, />Notes \[beta\] &quot;draft&quot;<\/a>/);
+  assert.ok(llms.includes(`- [Mail & Calendar](${repo}/tree/main/prototypes/fixture-mail): `));
+  assert.ok(llms.includes('- [Notes \\[beta\\] "draft"](https://microsoft.github.io/customer-innovation/prototypes/fixture-notes/): '));
+  assert.doesNotMatch(html + llms, /&amp;amp;|undefined/);
+});
+
+const invalidManifests = [
+  ['has a JSON syntax error', '{ "title": "Fixture broken", }', /prototypes\/fixture-broken\/prototype\.json is not valid JSON/],
+  ['is a list', '[1, 2]', /prototypes\/fixture-broken\/prototype\.json should be a JSON object/],
+  ['is null', 'null', /prototypes\/fixture-broken\/prototype\.json should be a JSON object/],
+  ['is a string', '"Fixture broken"', /prototypes\/fixture-broken\/prototype\.json should be a JSON object/],
+  ['has no title', { summary: 'Made up.', imageAlt: 'Grey' }, /prototypes\/fixture-broken\/prototype\.json needs a "title"/],
+  ['has a blank summary', { title: 'Fixture broken', summary: '   ', imageAlt: 'Grey' }, /needs a "summary"; it is blank/],
+  ['has an empty badge', { title: 'Fixture broken', summary: 'Made up.', imageAlt: 'Grey', badge: '' }, /"badge" is blank; give it text or leave it out/],
+  ['has a badge of spaces', { title: 'Fixture broken', summary: 'Made up.', imageAlt: 'Grey', badge: '  ' }, /"badge" is blank; give it text or leave it out/],
+  ['has a picture description that is not text', { title: 'Fixture broken', summary: 'Made up.', imageAlt: 5 }, /"imageAlt" should be text/],
+  ['has a line break in its summary', { title: 'Fixture broken', summary: 'One line.\nTwo lines.', imageAlt: 'Grey' }, /"summary" should be one line of plain text/],
+  ['has a field the gallery ignores', { title: 'Fixture broken', summary: 'Made up.', imageAlt: 'Grey', owner: 'someone' }, /"owner", which the gallery doesn't use/],
+];
+for (const [name, manifest, expected] of invalidManifests) {
+  test(`when a prototype.json ${name}, the gallery writes nothing and every check fails clearly`, () => {
+    const dir = copyRepo(`invalid-${name.replace(/\W+/g, '-')}`);
+    addPrototype(dir, 'fixture-page', { title: 'Fixture page', page: true });
+    assert.equal(run(dir, 'gallery.mjs').code, 0);
+    addPrototype(dir, 'fixture-broken', { title: 'Fixture broken' });
+    fs.writeFileSync(path.join(dir, 'prototypes', 'fixture-broken', 'prototype.json'), typeof manifest === 'string' ? manifest : JSON.stringify(manifest));
+    const before = { html: read(dir, 'index.html'), llms: read(dir, 'llms.txt') };
+    for (const args of [[], ['--check']]) {
+      const result = run(dir, 'gallery.mjs', args);
+      assert.equal(result.code, 1, `gallery.mjs ${args.join(' ')}: ${result.out}`);
+      assert.match(result.out, expected);
+      assert.doesNotMatch(result.out, /out of date|TypeError|at file:/);
+    }
+    assert.match(run(dir, 'gallery.mjs').out, /Nothing was written/);
+    assert.equal(read(dir, 'index.html'), before.html, 'index.html must not change');
+    assert.equal(read(dir, 'llms.txt'), before.llms, 'llms.txt must not change');
+    assert.match(before.html, />Fixture page<\/a>/);
+    const check = run(dir, 'check-site.mjs');
+    assert.equal(check.code, 1, check.out);
+    assert.match(check.out, expected);
+    assert.doesNotMatch(check.out, /undefined|TypeError/);
+  });
+}
+
+test('install and cache folders are ignored by Git and by the checks, but secrets beside them are not', (t) => {
+  const dir = copyRepo('install-folders');
+  const folder = addPrototype(dir, 'fixture-page', { title: 'Fixture page', page: true });
+  const noisy = 'TODO: a dependency note\nWrite to maintainer@mail.invalid.\n<img src="/root/absolute.png">\npassword = "abcdefgh12345678"\n';
+  for (const file of ['node_modules/some-package/README.md', 'node_modules/some-package/index.html', '.venv/lib/site.py', '__pycache__/notes.md']) {
+    fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+    fs.writeFileSync(path.join(folder, file), noisy);
+  }
+  fs.mkdirSync(path.join(dir, 'prototypes', 'node_modules', 'some-package'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'prototypes', 'node_modules', 'some-package', 'README.md'), noisy);
+  assert.equal(run(dir, 'gallery.mjs').code, 0);
+  const clean = run(dir, 'check-site.mjs');
+  assert.equal(clean.code, 0, clean.out);
+  assert.match(clean.out, /3 door\(s\), 1 prototype\(s\)/);
+
+  fs.writeFileSync(path.join(folder, '.env'), 'NAME=value\n');
+  fs.mkdirSync(path.join(folder, 'src'));
+  fs.writeFileSync(path.join(folder, 'src', 'config.js'), 'export const password = "abcdefgh12345678";\n');
+  const flagged = run(dir, 'check-site.mjs');
+  assert.equal(flagged.code, 1);
+  assert.match(flagged.out, /fixture-page\/\.env looks like a secrets file/);
+  assert.match(flagged.out, /fixture-page\/src\/config\.js seems to contain a hard-coded secret/);
+  assert.doesNotMatch(flagged.out, /node_modules|\.venv|__pycache__/);
+
+  if (!fs.existsSync(path.join(root, '.git'))) return t.skip('not a Git checkout');
+  const paths = ['node_modules/a.js', '.venv/b.py', '__pycache__/c.pyc', '.env', 'src/config.js'].map((file) => `prototypes/fixture-page/${file}`);
+  const ignored = execFileSync('git', ['check-ignore', ...paths], { cwd: root, encoding: 'utf8' }).trim().split('\n');
+  assert.deepEqual(ignored, paths.slice(0, 3));
+});
