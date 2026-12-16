@@ -1,3 +1,5 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
 // Small enhancements for the gallery page: the theme switch, the phone menu, and rounded-corner sizing for browsers
 // without CSS squircles. Everything on the page stays readable and every link works without this file.
 const root = document.documentElement;

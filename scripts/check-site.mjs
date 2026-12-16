@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
 // Checks the static gallery before it is published: local files and paths, page addresses, each door's links,
 // the agent guide, links into this repository, each prototype folder, and common privacy mistakes. Needs only
 // Node.js 18 or later.

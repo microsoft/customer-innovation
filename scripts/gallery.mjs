@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
 // Writes the gallery's doors and agent-guide lines for the prototypes in prototypes/<slug>/, from each folder's
 // prototype.json. Run it after adding or changing a prototype; with --check it only reports whether they are current.
 // Usage: node scripts/gallery.mjs [--check]

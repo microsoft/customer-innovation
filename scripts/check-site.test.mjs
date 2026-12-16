@@ -1,3 +1,5 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
 // Tests for adding a prototype: each case copies this repository into .check-work/ (ignored by Git), adds a
 // throwaway prototype from the real starter files, and runs the real gallery and check scripts on that copy, so no
 // test prototype ever reaches the gallery. Run with: node --test scripts/check-site.test.mjs
