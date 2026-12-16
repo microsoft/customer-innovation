@@ -7,20 +7,28 @@
 
 ## Prototypes
 
+Work IQ lives in its own repository, and the gallery links to it there.
+
 - [Work IQ + Shared-Memory MCP showcase](https://customer-innovation.github.io/workiq-agent-poc/): Two-way reference implementation connecting shared-memory MCP backends and M365 Copilot, with live Entra Agent User proofs, 2 narrated live demos, an interactive architecture simulator, a cost model, and an adoption guide.
 - [workiq-agent-poc repository](https://github.com/customer-innovation/workiq-agent-poc): Runnable TypeScript source, verification suite, and reproducible tenant bootstrap scripts (MIT).
 - [workiq-agent-poc AGENTS.md](https://github.com/customer-innovation/workiq-agent-poc/blob/main/AGENTS.md): Playbook for coding agents mapping Work IQ and Custom Federated Copilot Connectors into a codebase.
 - [Agent-Driven Test-Tenant Automation](https://github.com/customer-innovation/workiq-agent-poc/blob/main/docs/agent-admin-automation.md): How coding agents automate M365 and Entra test-tenant setup using software TOTP, Azure Key Vault, least-privilege Provisioner apps, and synthetic ACL canaries without weakening MFA.
 - [Test-tenant automation scripts](https://github.com/customer-innovation/workiq-agent-poc/tree/main/scripts): Bootstrap, seeding, demo, and identity verification scripts.
 
+New prototypes live in this repository, each in its own folder under `prototypes/`, and are listed here:
+
+<!-- prototypes:start (written by scripts/gallery.mjs from prototypes/*/prototype.json; do not edit by hand) -->
+<!-- prototypes:end -->
+
 ## Give feedback
 
 - [workiq-agent-poc issues](https://github.com/customer-innovation/workiq-agent-poc/issues): Tell us what worked, what got in your way, and what you need next for the Work IQ prototype and its test-tenant playbook. Search existing issues first.
-- [Gallery issues](https://github.com/microsoft/customer-innovation/issues): Feedback on this gallery itself.
+- [This repository's issues](https://github.com/microsoft/customer-innovation/issues): Feedback on the gallery and on every prototype in `prototypes/`. Start the title with the prototype's folder name in brackets, such as `[folder-name]`.
 
-## Add to this gallery
+## Add a prototype
 
-- Small prototypes live in their own folder under `prototypes/` in this repository; see [prototypes/README.md](https://github.com/microsoft/customer-innovation/blob/main/prototypes/README.md).
-- Larger projects keep their own repository, code, and releases; the gallery links to them. See [README.md](https://github.com/microsoft/customer-innovation/blob/main/README.md#add-to-the-gallery).
+- [CONTRIBUTING.md](https://github.com/microsoft/customer-innovation/blob/main/CONTRIBUTING.md): How to add a prototype in its own folder, what may and may not go in it, and how to check it.
+- [AGENTS.md](https://github.com/microsoft/customer-innovation/blob/main/AGENTS.md): Rules for coding agents working in this repository.
+- [prototypes/README.md](https://github.com/microsoft/customer-innovation/blob/main/prototypes/README.md): What each prototype folder contains.
 
 > Note: Prototypes use publicly documented APIs and synthetic data and are shared as-is under the MIT License.

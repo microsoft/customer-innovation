@@ -6,6 +6,8 @@ Gallery: <https://microsoft.github.io/customer-innovation/>
 
 ## Try a prototype
 
+Prototypes in this repository each have their own folder under [`prototypes/`](prototypes/README.md), and the gallery shows them all. Work IQ lives in its own repository:
+
 | Prototype | Try it | Code | Feedback |
 | --- | --- | --- | --- |
 | Work IQ + Shared-Memory MCP | [Live showcase](https://customer-innovation.github.io/workiq-agent-poc/) | [workiq-agent-poc](https://github.com/customer-innovation/workiq-agent-poc) and its [`AGENTS.md`](https://github.com/customer-innovation/workiq-agent-poc/blob/main/AGENTS.md) | [Issues](https://github.com/customer-innovation/workiq-agent-poc/issues) |
@@ -13,30 +15,23 @@ Gallery: <https://microsoft.github.io/customer-innovation/>
 
 ## Give feedback
 
-Open an issue in the prototype's own repository: say what worked, what got in your way, and what you need next. Search the existing issues first, because someone with a similar need may already be there. Feedback about the gallery itself goes in [this repository's issues](https://github.com/microsoft/customer-innovation/issues). For security issues, follow [SECURITY.md](SECURITY.md) instead.
+Say what worked, what got in your way, and what you need next. For the gallery and the prototypes in this repository, open an issue in [this repository's issues](https://github.com/microsoft/customer-innovation/issues) and start its title with the prototype's folder name in brackets, such as `[folder-name]`. For Work IQ, use [its repository's issues](https://github.com/customer-innovation/workiq-agent-poc/issues). Search the existing issues first, because someone with a similar need may already be there. For security issues, follow [SECURITY.md](SECURITY.md) instead.
 
 ## How this repository is organized
 
 - **The gallery** is plain static files at the root: `index.html`, `assets/`, `fonts/`, and `llms.txt`, the guide for agents. Nothing needs building.
-- **Small prototypes** each live in their own folder under [`prototypes/`](prototypes/README.md), in this repository.
-- **Larger projects** keep their own repository, code, and releases. The gallery links to them, as it does for Work IQ.
+- **Prototypes** each live in their own self-contained folder under [`prototypes/`](prototypes/README.md).
+- **`templates/prototype/`** holds the starting files for a new prototype.
+- **`scripts/`** holds `gallery.mjs`, which adds each prototype to the gallery and the agent guide, `check-site.mjs`, which checks paths, links, prototypes, and privacy mistakes, and their tests.
+- **Work IQ** lives in its own repository, and the gallery links to it there.
 
 Every prototype uses publicly documented APIs and synthetic data. Never add customer data, credentials, or anything that isn't ready to be public.
 
-## Add to the gallery
+## Add a prototype
 
-### Add a small prototype
+[CONTRIBUTING.md](CONTRIBUTING.md) has the steps, the rules for what may go in a prototype, and the review checklist. Coding agents also follow [AGENTS.md](AGENTS.md).
 
-Follow [`prototypes/README.md`](prototypes/README.md), then link it from the gallery as below.
-
-### Link a standalone project
-
-1. In `index.html`, copy one door, the whole `<article data-slot="card">` block in the Prototypes section, and paste it after the last door.
-2. Change its picture, title, one-sentence description, badge, and links. Give every door a way to try it, its code, and its feedback page. Put the picture in `assets/` as a 1536 by 864 WebP with alt text that describes it.
-3. Add the same links to `llms.txt` under **Prototypes** and **Give feedback**, and add a row to the table above.
-4. Run `node scripts/check-site.mjs` and fix anything it reports. Add `--online` to also check that every outside link answers.
-
-### Preview it
+## Preview the gallery
 
 The site uses relative paths, so it works at any address. To see it as it will appear at `/customer-innovation/`, run this from the folder that contains your clone:
 
